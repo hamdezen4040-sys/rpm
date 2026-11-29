@@ -1,10 +1,10 @@
 import {CFG} from './config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,orderBy,limit,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {initializeFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,orderBy,limit,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 const FB=!!(CFG.firebase&&CFG.firebase.apiKey&&!/YOUR_/.test(CFG.firebase.apiKey));
 let app,db,auth,ADM=null;
-if(FB){app=initializeApp(CFG.firebase);db=getFirestore(app);auth=getAuth(app);onAuthStateChanged(auth,u=>{ADM=u&&u.email&&String(u.email).toLowerCase()==String(CFG.adminEmail).toLowerCase()?u:null})}
+if(FB){app=initializeApp(CFG.firebase);db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true});auth=getAuth(app);onAuthStateChanged(auth,u=>{ADM=u&&u.email&&String(u.email).toLowerCase()==String(CFG.adminEmail).toLowerCase()?u:null})}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF=JSON.parse($('#state').textContent);let S=JSON.parse(JSON.stringify(DEF));try{const c=JSON.parse(localStorage.getItem('hs'));if(c)S={...DEF,...c}}catch(e){}
 let D,tab=0,swept=false,R='home',RI,PS={},CUR=[],SH={cat:0,q:'',sort:''},TM,SI=0;
@@ -14,7 +14,7 @@ const m=n=>(+n||0).toLocaleString('en')+' جنيه',url=x=>/^https?:\/\//.test(x
 const lum=h=>{const n=parseInt(h.slice(1),16);return(n>>16)*.3+((n>>8)&255)*.59+(n&255)*.11};
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||2800)}
 const wan=()=>String(S.wa||'').replace(/\D/g,''),W=t=>esc(t).split(' ').map((w,i)=>`<span class="w"><span style="--i:${i}">${w}</span></span> `).join('');
 const logo=()=>S.logoImg?`<img class="lmi" src="${esc(S.logoImg)}" alt="${esc(S.brand)}">`:`<svg class="lm" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#8b1538"/><path d="M12 35A17 17 0 1 1 36 35" fill="none" stroke="#f6f0f2" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/><path d="M24 26L35 14" stroke="#e0396a" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="26" r="4.5" fill="#fff"/></svg><span>${esc(S.brand).replace('.','<i>.</i>')}</span>`;
 const ph=c=>`<svg class="phs" viewBox="0 0 300 340" aria-hidden="true"><use href="#bd" fill="${esc(c||'#6d0f26')}"/><use href="#bd" fill="url(#sh)"/></svg>`,pc=p=>(S.colors[(+p.id||0)%S.colors.length]||{}).h;
@@ -89,7 +89,7 @@ needle();document.querySelectorAll('.pr').forEach(e=>e.textContent=m(price()))}
 /* ---------- التنقل ---------- */
 function reveal(){document.querySelectorAll('.stg>*').forEach((n,i)=>n.style.setProperty('--d',(i%4)*90+'ms'));const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('.rv:not(.in)').forEach(n=>io.observe(n))}
 function slide(i){const L=document.querySelectorAll('.s'),d=document.querySelectorAll('.dots button');SI=(i+L.length)%L.length;L.forEach((x,j)=>x.classList.toggle('on',j==SI));d.forEach((x,j)=>x.classList.toggle('on',j==SI))}
-function route(){const h=location.hash.slice(1);if(h=='dashboard'){gate();return}let[a,b]=h.split('-');if(!['shop','p','design','cart','page'].includes(a))a='home';R=a;RI=b;PS={ci:0,sz:S.sizes[0],q:1};render()}
+function route(sg){const h=location.hash.slice(1);let[a,b]=h.split('-');if(!['shop','p','design','cart','page'].includes(a))a='home';R=a;RI=b;PS={ci:0,sz:S.sizes[0],q:1};render();if(h=='dashboard'&&!sg)gate()}
 function render(){document.querySelectorAll('.lk [data-r]').forEach(x=>x.classList.toggle('on',x.dataset.r==(R=='page'?R+'-'+RI:R)||(R=='p'&&x.dataset.r=='shop')));$('#nv').classList.remove('open');
 const n=$('#pg');n.style.animation='none';void n.offsetWidth;n.style.animation='';
 n.innerHTML=({home,shop,p:prod,design,cart:cartPg,page})[R]();reveal();
@@ -101,7 +101,7 @@ function build(){if(S.accent)document.documentElement.style.setProperty('--wine'
 const nl=[['home','الرئيسية','#home'],['shop','المنتجات','#shop'],['design','صمم بنفسك','#design'],['page-about','من إحنا','#page-about'],['page-contact','تواصل','#page-contact']];
 $('#app').innerHTML=`${S.announce?`<div class="an">${esc(S.announce)}</div>`:''}<nav id="nv"><a id="lg" href="#home">${logo()}</a><div class="lk">${nl.map(([r,t,h])=>`<a href="${h}" data-r="${r}">${t}</a>`).join('')}</div><a class="cb" href="#cart" aria-label="السلة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 016 0v2"/></svg><i id="bg">0</i></a><button id="mb" aria-label="القائمة">☰</button></nav>
 <main id="pg"></main><footer><div class="fg"><div><div class="lf">${logo()}</div><p>${esc(S.blurb)}</p></div><div><h4>تسوق</h4><a href="#shop">كل المنتجات</a>${S.cats.map(c=>`<a href="#shop-${c.id}">${esc(c.n)}</a>`).join('')}<a href="#design">صمم هودي بنفسك</a></div><div><h4>معلومات</h4><a href="#page-about">من إحنا</a><a href="#page-size">دليل المقاسات</a><a href="#page-policy">الشحن والاسترجاع</a><a href="#page-contact">تواصل معانا</a></div><div><h4>تابعنا</h4>${wan()?`<a href="https://wa.me/${wan()}" target="_blank" rel="noopener">واتساب</a>`:''}${soc()}${S.hours?`<p>${esc(S.hours)}</p>`:''}</div></div><div class="cp">© ${new Date().getFullYear()} ${esc(S.brand)} — كل الحقوق محفوظة</div></footer>${wan()?`<a class="fw" href="https://wa.me/${wan()}" target="_blank" rel="noopener">واتساب</a>`:''}`;saveCart()}
-build();route();addEventListener('hashchange',route);
+build();route();addEventListener('hashchange',()=>route());
 function openM(h){$('#lb').innerHTML=h;$('#lb').hidden=false}
 $('#app').addEventListener('click',e=>{const t=e.target;let b;
 if(t.closest('#mb'))return $('#nv').classList.toggle('open');
@@ -161,7 +161,15 @@ async function uploadImg(f){if(CFG.cloud&&CFG.preset){const fd=new FormData();fd
 if(CFG.storage&&FB){const{getStorage,ref,uploadBytes,getDownloadURL}=await import(IMP+'firebase-storage.js');const r=ref(getStorage(app),'img/'+Date.now()+'-'+f.name.replace(/[^\w.-]/g,''));await uploadBytes(r,f);return getDownloadURL(r)}
 const u=prompt('رفع الصور لسه ما اتفعلش (راجع README). الصق رابط الصورة https://...');if(u&&/^https?:\/\//.test(u.trim()))return u.trim();throw new Error('noup')}
 async function up(t){const f=t.files[0];if(!f)return;try{toast('بيترفع...');tgt(t)[t.dataset.up]=await uploadImg(f);ra()}catch(e){toast('الصورة ماترفعتش')}}
-async function save(){if(!FB)return toast('حط إعدادات فاير بيس في config.js الأول');if(!ADM)return toast('سجل دخول الأول');try{if(!D.sizes.length)D.sizes=['L'];delete D.hash;delete D.pw;const data=JSON.parse(JSON.stringify(D));await setDoc(doc(db,'site','main'),data);S=JSON.parse(JSON.stringify(data));try{localStorage.setItem('hs',JSON.stringify(S))}catch(e){}build();route();toast('اتحفظ واتنشر ✓')}catch(e){toast('الحفظ ماتمش — راجع قواعد Firestore والإيميل')}}
+const errMsg=e=>{const c=e&&e.code||'';if(/permission/.test(c))return'مرفوض: راجع قواعد Firestore (Publish) وإن الإيميل فيها هو إيميل الأدمن بالظبط';if(/unavailable|timeout|deadline/.test(c))return'مفيش اتصال بقاعدة البيانات: اتأكد إن Firestore Database اتعمل (Create database) وإن النت شغال';if(/not-found/.test(c))return'قاعدة Firestore مش موجودة: اعمل Create database من موقع Firebase';if(/resource-exhausted|quota/.test(c))return'وصلت حد الاستخدام اليومي';if(/invalid-argument|too-large|size/.test(c))return'حجم البيانات كبير أو فيه قيمة غلط ('+(e.message||c)+')';return'الحفظ ماتمش ('+(c||(e&&e.message)||'خطأ غير معروف')+')'};
+async function save(){if(!FB)return toast('حط إعدادات فاير بيس في config.js الأول',6000);if(!ADM)return toast('سجل دخول الأول',6000);
+const btn=document.querySelector('#admin [data-x="sv"]');
+try{if(!D.sizes.length)D.sizes=['L'];delete D.hash;delete D.pw;const data=JSON.parse(JSON.stringify(D)),kb=Math.round(JSON.stringify(data).length/1024);
+if(kb>900)return toast('حجم البيانات كبير ('+kb+' KB). قلل الصور المضافة كروابط مضمنة',6000);
+toast('بيحفظ...',15000);if(btn)btn.disabled=true;
+await Promise.race([setDoc(doc(db,'site','main'),data),new Promise((_,rj)=>setTimeout(()=>rj({code:'timeout'}),15000))]);
+S=JSON.parse(JSON.stringify(data));try{localStorage.setItem('hs',JSON.stringify(S))}catch(e){}build();route(true);toast('اتحفظ واتنشر ✓',4000)}
+catch(e){console.error('save failed',e);toast(errMsg(e),8000)}finally{if(btn)btn.disabled=false}}
 $('#admin').addEventListener('input',e=>{const t=e.target;if(t.dataset.up)return up(t);const k=t.dataset.k;if(k)tgt(t)[k]=t.type=='checkbox'?t.checked:k=='sizes'?t.value.split(/[,،\s]+/).filter(Boolean):t.value});
 $('#admin').addEventListener('click',async e=>{const t=e.target,x=t.dataset.x;if(!x)return;
 if(x=='cl'){$('#admin').hidden=true;return}if(x=='sv'){await save();return}
@@ -178,5 +186,5 @@ let ORD=[],ORL=false;const ST={new:'جديد',ok:'اتأكد',done:'اتسلم',
 function roa(){const y=$('#admin').scrollTop;$('#admin').innerHTML=`<div class="box">${tabsH()}<div class="bar" style="margin:0 0 12px"><button class="btn" data-x="orf">تحديث</button><button class="btn" data-x="cl">إغلاق</button><button class="btn" data-x="lo">تسجيل خروج</button></div>${ORL?'<p>بيحمّل...</p>':!ORD.length?'<p>مفيش طلبات لسه.</p>':ORD.map(o=>`<div class="row" style="display:block"><b>${esc(o.n)}</b> — <a href="tel:${esc(o.ph)}">${esc(o.ph)}</a><br><small>${esc(o.ad)}${o.nt?' | '+esc(o.nt):''}</small><div class="tx">${(o.items||[]).map(i=>`${esc(i.n)} | ${esc(i.color)} | ${esc(i.size)} | ×${esc(i.q)}${i.x?' | '+esc(i.x):''}`).join('\n')}</div><b>${m(o.all)}</b> <small>${o.at&&o.at.toDate?o.at.toDate().toLocaleString('ar-EG'):''}</small><div class="chips" style="margin-top:6px">${Object.entries(ST).map(([k,v])=>`<button class="chip${o.st==k?' on':''}" data-x="os" data-id="${esc(o.id)}" data-st="${k}">${v}</button>`).join('')}</div></div>`).join('')}</div>`;$('#admin').scrollTop=y}
 async function loadOrders(){if(!FB||!ADM)return;ORL=true;roa();try{const s=await getDocs(query(collection(db,'orders'),orderBy('at','desc'),limit(60)));ORD=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){ORD=[];toast('مقدرتش أجيب الطلبات، راجع القواعد')}ORL=false;roa()}
 function saveOrder(o){if(!FB)return;try{addDoc(collection(db,'orders'),{...o,st:'new',at:serverTimestamp()}).catch(()=>{})}catch(e){}}
-async function loadRemote(){if(!FB)return;try{const s=await getDoc(doc(db,'site','main'));if(!s.exists())return;const n={...DEF,...s.data()};if(JSON.stringify(n)==JSON.stringify(S))return;S=n;try{localStorage.setItem('hs',JSON.stringify(s.data()))}catch(e){}if(!S.sizes.includes(C.sz))C.sz=S.sizes[1]||S.sizes[0]||'';const y=scrollY;build();route();scrollTo(0,y)}catch(e){}}
+async function loadRemote(){if(!FB)return;try{const s=await getDoc(doc(db,'site','main'));if(!s.exists())return;const n={...DEF,...s.data()};if(JSON.stringify(n)==JSON.stringify(S))return;S=n;try{localStorage.setItem('hs',JSON.stringify(s.data()))}catch(e){}if(!S.sizes.includes(C.sz))C.sz=S.sizes[1]||S.sizes[0]||'';const y=scrollY;build();route(true);scrollTo(0,y)}catch(e){}}
 loadRemote();
